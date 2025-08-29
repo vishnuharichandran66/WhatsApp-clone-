@@ -1,0 +1,339 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WhatsApp‑Style Chat Clone</title>
+  <style>
+    :root{
+      --bg:#0b141a;--bg2:#111b21;--panel:#202c33;--panel2:#1f2c34;--text:#e9edef;--sub:#8696a0;--brand:#25d366;--accent:#00a884;--me:#005c4b;--them:#1f2c34;--bubble:#1f2c34;--bubbleMe:#005c4b
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+    .app{display:grid;grid-template-columns:340px 1fr;height:100vh;}
+    .sidebar{background:var(--bg2);border-right:1px solid #0b2a2a;display:flex;flex-direction:column}
+    .topbar{height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:var(--panel2);border-bottom:1px solid #0b2a2a}
+    .title{display:flex;gap:10px;align-items:center}
+    .avatar{width:36px;height:36px;border-radius:50%;background:#0c3f33;display:grid;place-items:center}
+    .actions button{background:none;border:none;color:var(--sub);cursor:pointer;font-size:18px;margin:0 4px}.search{padding:8px 10px;border-bottom:1px solid #0b2a2a}
+.search input{width:100%;padding:10px 36px 10px 36px;border-radius:10px;background:#111b21;border:1px solid #26343b;color:var(--text)}
+.search .icon{position:relative}
+.search .icon:before{content:"\1F50D";position:absolute;left:16px;top:8px;color:var(--sub)}
+.search .add{position:absolute;right:16px;top:8px;cursor:pointer;color:var(--brand)}
+
+.chats{overflow:auto}
+.chatItem{display:flex;gap:12px;padding:12px 14px;cursor:pointer;border-bottom:1px solid #0b2a2a}
+.chatItem:hover{background:#0e191f}
+.chatItem .pic{width:48px;height:48px;border-radius:50%;background:#0c3f33;display:grid;place-items:center;font-weight:700}
+.chatItem .meta{flex:1;min-width:0}
+.chatItem .name{display:flex;justify-content:space-between;align-items:center}
+.chatItem .name b{font-weight:600}
+.chatItem .preview{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{background:var(--brand);color:#01291a;border-radius:999px;padding:2px 6px;font-size:11px}
+
+.main{display:grid;grid-template-rows:60px 1fr auto;}
+.chatbar{background:var(--panel2);border-bottom:1px solid #0b2a2a;display:flex;align-items:center;gap:10px;padding:0 12px}
+.chatbar .pic{width:40px;height:40px;border-radius:50%;background:#0c3f33;display:grid;place-items:center}
+.chatbar .info{display:flex;flex-direction:column}
+.chatbar .info .name{font-weight:600}
+.chatbar .info .state{font-size:12px;color:var(--sub)}
+
+.messages{background:linear-gradient(180deg,#0b141a,#0b141a 60%,#091218);padding:16px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.day{align-self:center;background:#0e1b21;border:1px solid #0b2a2a;color:var(--sub);padding:4px 10px;border-radius:12px;font-size:12px;margin:8px 0}
+.bubble{max-width:66%;padding:8px 10px;border-radius:10px;position:relative;display:inline-block}
+.bubble.me{align-self:flex-end;background:var(--bubbleMe)}
+.bubble.them{align-self:flex-start;background:var(--bubble)}
+.bubble .time{color:#c7d1d6;font-size:10px;opacity:.7;margin-left:8px}
+.ticks{font-size:12px;margin-left:4px;opacity:.75}
+.bubble img{max-width:280px;border-radius:8px;display:block}
+
+.composer{background:var(--panel);display:flex;align-items:center;gap:8px;padding:10px;border-top:1px solid #0b2a2a}
+.composer button{background:none;border:none;color:var(--sub);font-size:20px;cursor:pointer}
+.composer input[type="file"]{display:none}
+.composer .field{flex:1}
+.composer input[type="text"]{width:100%;padding:12px;border-radius:10px;border:1px solid #26343b;background:#111b21;color:var(--text)}
+
+.typing{font-size:12px;color:var(--sub)}
+
+.empty{display:grid;place-items:center;color:var(--sub)}
+
+@media (max-width: 900px){
+  .app{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .app.showList .sidebar{display:flex}
+  .app.showList .main{display:none}
+}
+
+  </style>
+</head>
+<body>
+  <div id="app" class="app">
+    <aside class="sidebar">
+      <div class="topbar">
+        <div class="title">
+          <div class="avatar">💬</div>
+          <div>
+            <div style="font-weight:700">Chat Clone</div>
+            <div class="typing" id="meStatus">online</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="toggleTheme" title="Toggle theme">🌓</button>
+          <button id="showNewChat" title="New chat">➕</button>
+        </div>
+      </div>
+      <div class="search">
+        <div class="icon">
+          <input id="search" placeholder="Search or start new chat" />
+          <span class="add" id="addContact" title="Add contact">＋</span>
+        </div>
+      </div>
+      <div id="chatList" class="chats"></div>
+    </aside><main class="main">
+  <div class="chatbar">
+    <button id="back" class="actions" title="Back to chats" style="font-size:20px">◀</button>
+    <div class="pic" id="chatPic">👤</div>
+    <div class="info">
+      <div class="name" id="chatName">Select a chat</div>
+      <div class="state" id="chatState">—</div>
+    </div>
+    <div style="margin-left:auto" class="actions">
+      <button id="clearChat" title="Clear messages">🗑️</button>
+    </div>
+  </div>
+
+  <div id="messages" class="messages">
+    <div class="empty">Select a chat to start messaging</div>
+  </div>
+
+  <div class="composer">
+    <button id="emoji" title="Emoji">😊</button>
+    <label for="fileUp" title="Attach image">📎</label>
+    <input id="fileUp" type="file" accept="image/*" />
+    <div class="field"><input id="text" type="text" placeholder="Type a message" /></div>
+    <button id="send" title="Send">➡️</button>
+  </div>
+</main>
+
+  </div>  <script>
+    // --- Simple WhatsApp‑style clone — local only (no server).
+    // Stores chats in localStorage, simulates delivery/read states & typing.
+
+    const el = id => document.getElementById(id);
+    const appEl = el('app');
+    const listEl = el('chatList');
+    const messagesEl = el('messages');
+    const chatNameEl = el('chatName');
+    const chatStateEl = el('chatState');
+    const chatPicEl = el('chatPic');
+
+    // Data model
+    const STORE_KEY = 'chat_clone_data_v1';
+    let data = JSON.parse(localStorage.getItem(STORE_KEY) || 'null') || {
+      theme:'dark',
+      me: { id:'me', name:'You', avatar:'🙂', status:'online' },
+      contacts:[
+        { id:'amy', name:'Amy', avatar:'🧑‍💻', about:'Hey there! I am using Clone.' },
+        { id:'raj', name:'Raj', avatar:'🧔', about:'Busy' },
+        { id:'lee', name:'Lee', avatar:'👩‍🎨', about:'At the gym' }
+      ],
+      chats:{
+        amy: { id:'amy', unread:1, messages:[
+          m('them','Hey! Want to try this chat clone?'),
+        ]},
+        raj: { id:'raj', unread:0, messages:[ m('them','Ping me later.' ) ]},
+        lee: { id:'lee', unread:0, messages:[ m('them','Drop an image to test attachments.') ]}
+      },
+      current:null
+    };
+
+    function m(sender, text, extra={}){
+      return {
+        id: Math.random().toString(36).slice(2),
+        sender, text: text||'',
+        time: Date.now(),
+        type: extra.type||'text', // text | image
+        status: sender==='me' ? 'sent' : 'read', // sent|delivered|read
+        url: extra.url||null
+      };
+    }
+
+    // Persistence
+    function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+
+    // Theme
+    el('toggleTheme').onclick = ()=>{
+      data.theme = data.theme==='dark' ? 'light' : 'dark';
+      applyTheme(); save();
+    };
+    function applyTheme(){
+      if(data.theme==='light'){
+        document.documentElement.style.setProperty('--bg','#e7e7e7');
+        document.documentElement.style.setProperty('--bg2','#ffffff');
+        document.documentElement.style.setProperty('--panel','#f0f2f5');
+        document.documentElement.style.setProperty('--panel2','#f0f2f5');
+        document.documentElement.style.setProperty('--text','#111');
+        document.documentElement.style.setProperty('--sub','#555');
+        document.documentElement.style.setProperty('--bubble','#ffffff');
+        document.documentElement.style.setProperty('--bubbleMe','#d9fdd3');
+      } else {
+        document.documentElement.style.cssText=''; // revert to :root
+      }
+    }
+    applyTheme();
+
+    // Build chat list
+    function renderList(filter=''){
+      const f = filter.trim().toLowerCase();
+      listEl.innerHTML='';
+      data.contacts.filter(c=> c.name.toLowerCase().includes(f)).forEach(c=>{
+        const chat = data.chats[c.id] || {messages:[]};
+        const last = chat.messages[chat.messages.length-1];
+        const item = document.createElement('div');
+        item.className='chatItem';
+        item.innerHTML = `
+          <div class="pic">${c.avatar||'👤'}</div>
+          <div class="meta">
+            <div class="name"><b>${c.name}</b><span style="font-size:11px;color:var(--sub)">${last? timeShort(last.time):''}</span></div>
+            <div class="preview">${last ? formatPreview(last) : c.about||''}</div>
+          </div>
+          ${chat.unread? `<div class="badge">${chat.unread}</div>`:''}
+        `;
+        item.onclick = ()=> openChat(c.id);
+        listEl.appendChild(item);
+      });
+    }
+
+    function formatPreview(m){
+      let t = m.type==='image' ? '🖼️ Photo' : m.text;
+      if(m.sender==='me') t = 'You: ' + t;
+      return t;
+    }
+
+    function openChat(id){
+      data.current = id; const c = getContact(id); const chat = ensureChat(id);
+      chat.unread = 0; save();
+      chatNameEl.textContent = c.name; chatStateEl.textContent = 'online'; chatPicEl.textContent = c.avatar||'👤';
+      renderMessages(); renderList(el('search').value);
+      if(window.innerWidth<900){ appEl.classList.remove('showList'); }
+      // after opening, mark any delivered messages as read
+      setTimeout(()=> markRead(chat), 400);
+    }
+
+    function markRead(chat){
+      let changed=false; for(const msg of chat.messages){ if(msg.sender==='them' && msg.status!=='read'){ msg.status='read'; changed=true; } }
+      if(changed){ save(); renderMessages(); renderList(el('search').value); }
+    }
+
+    function ensureChat(id){ if(!data.chats[id]) data.chats[id] = {id, unread:0, messages:[]}; return data.chats[id]; }
+    function getContact(id){ return data.contacts.find(c=> c.id===id); }
+
+    // Messages rendering
+    function renderMessages(){
+      const id = data.current; messagesEl.innerHTML='';
+      if(!id){ messagesEl.innerHTML='<div class="empty">Select a chat to start messaging</div>'; return; }
+      const chat = ensureChat(id);
+
+      const dayTag = document.createElement('div'); dayTag.className='day'; dayTag.textContent = 'Today';
+      messagesEl.appendChild(dayTag);
+
+      chat.messages.forEach(msg=>{
+        const b = document.createElement('div'); b.className='bubble ' + (msg.sender==='me'?'me':'them');
+        if(msg.type==='image' && msg.url){ b.innerHTML = `<img src="${msg.url}" alt="image"/>`; if(msg.text) b.innerHTML += `<div>${escapeHtml(msg.text)}</div>`; }
+        else { b.innerHTML = `<span>${linkify(escapeHtml(msg.text))}</span>`; }
+        const meta = document.createElement('span'); meta.className='time';
+        meta.innerHTML = `${timeShort(msg.time)} ${msg.sender==='me'? ticks(msg.status):''}`;
+        b.appendChild(meta); messagesEl.appendChild(b);
+      });
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function ticks(status){
+      // sent ✓, delivered ✓✓, read ✓✓ colored
+      if(status==='sent') return `<span class="ticks">✓</span>`;
+      if(status==='delivered') return `<span class="ticks">✓✓</span>`;
+      if(status==='read') return `<span class="ticks" style="color:var(--brand)">✓✓</span>`;
+      return '';
+    }
+
+    // Sending messages
+    el('send').onclick = sendMessage;
+    el('text').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }});
+    el('fileUp').addEventListener('change', handleFile);
+    el('emoji').onclick = ()=>{ el('text').value += ' 😊'; el('text').focus(); };
+
+    function handleFile(e){
+      const file = e.target.files[0]; if(!file) return; const reader = new FileReader();
+      reader.onload = ()=>{ pushMessage({type:'image', url:reader.result}); }; reader.readAsDataURL(file); e.target.value='';
+    }
+
+    function sendMessage(){
+      const text = el('text').value.trim(); if(!text && !data.pendingImage) return;
+      pushMessage({text});
+      el('text').value='';
+    }
+
+    function pushMessage({text='', type='text', url=null}){
+      const id = data.current; if(!id){ alert('Select a chat first.'); return; }
+      const chat = ensureChat(id);
+      const msg = m('me', text, {type, url}); chat.messages.push(msg); save();
+      renderMessages();
+      // simulate network: after a moment -> delivered -> read; and auto-reply
+      setTimeout(()=>{ msg.status='delivered'; save(); renderMessages(); }, 400);
+      setTimeout(()=>{ msg.status='read'; save(); renderMessages(); }, 900);
+      simulateReply(id, text, type);
+    }
+
+    function simulateReply(id, text, type){
+      const c = getContact(id); if(!c) return;
+      chatStateEl.textContent = 'typing…';
+      const replyDelay = 600 + Math.random()*1200;
+      setTimeout(()=>{
+        const chat = ensureChat(id);
+        const replyText = type==='image' ? 'Nice photo!' : smartReply(text);
+        chat.messages.push(m('them', replyText));
+        if(data.current!==id){ chat.unread = (chat.unread||0)+1; }
+        save(); if(data.current===id){ renderMessages(); chatStateEl.textContent='online'; } else { renderList(el('search').value); }
+      }, replyDelay);
+    }
+
+    function smartReply(t){
+      const s = t.toLowerCase();
+      if(s.includes('hello')||s.includes('hi')) return 'Hello 👋';
+      if(s.includes('how are')) return "I'm good, you?";
+      if(s.includes('time')) return new Date().toLocaleTimeString();
+      if(s.includes('date')) return new Date().toLocaleDateString();
+      if(s.includes('ok')) return '👍';
+      return 'Got it!';
+    }
+
+    // New contact / search
+    el('addContact').onclick = ()=>{
+      const name = prompt('Contact name:'); if(!name) return; const id = name.toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,16) || ('u'+Math.random().toString(36).slice(2,7));
+      const avatar = prompt('Emoji avatar (optional):','👤');
+      data.contacts.unshift({id, name, avatar: avatar||'👤', about:'Hey there!'});
+      ensureChat(id); save(); renderList();
+    };
+    el('search').addEventListener('input', e=> renderList(e.target.value));
+
+    // Back / clear
+    el('back').onclick = ()=>{ if(window.innerWidth<900){ appEl.classList.add('showList'); }};
+    el('clearChat').onclick = ()=>{
+      if(!data.current) return; if(!confirm('Clear messages for this chat?')) return; data.chats[data.current].messages=[]; save(); renderMessages(); renderList(el('search').value);
+    };
+
+    // Utils
+    function timeShort(ts){ const d=new Date(ts); const hh=String(d.getHours()).padStart(2,'0'); const mm=String(d.getMinutes()).padStart(2,'0'); return `${hh}:${mm}`; }
+    function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+    function linkify(s){ return s.replace(/(https?:\/\/\S+)/g,'<a href="$1" target="_blank">$1<\/a>'); }
+
+    // Initial render
+    renderList();
+
+    // Restore last open chat if any
+    if(data.current && getContact(data.current)) openChat(data.current);
+
+    // Responsive: show list first on small screens
+    if(window.innerWidth<900) appEl.classList.add('showList');
+  </script></body>
+</html>
